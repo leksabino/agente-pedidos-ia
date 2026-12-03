@@ -1,19 +1,27 @@
-# app/guardrails.py - travas de segurança
+# app/guardrails.py - travas de segurança (rodam no nosso código, não no modelo)
 
-from app.database import CARDAPIO, formatar_preco
+from app import database as db
 
-def item_existe(nome_item: str) -> bool:
-    for item in CARDAPIO:
-        if item["nome"].lower() == nome_item.lower():
-            return True
-    return False
+QTD_MINIMA = 1
+QTD_MAXIMA = 10
 
-def validar_quantidade(qtd: int) -> bool:
-    return 1 <= qtd <= 10
 
-def checar_guardrails(item: str, qtd: int):
-    if not item_existe(item):
-        return False, f"Desculpe, '{item}' não está no cardápio."
-    if not validar_quantidade(qtd):
-        return False, "Quantidade precisa ser entre 1 e 10."
+def item_existe(nome: str) -> bool:
+    return db.buscar_item(nome) is not None
+
+
+def quantidade_valida(qtd) -> bool:
+    return isinstance(qtd, int) and QTD_MINIMA <= qtd <= QTD_MAXIMA
+
+
+def e_confirmacao(texto: str) -> bool:
+    # Só vale se o cliente escreveu exatamente SIM
+    return texto.strip().lower() == "sim"
+
+
+def checar_item_e_quantidade(nome: str, qtd):
+    if not item_existe(nome):
+        return False, f"Desculpe, '{nome}' não está no cardápio."
+    if not quantidade_valida(qtd):
+        return False, f"Quantidade precisa ser entre {QTD_MINIMA} e {QTD_MAXIMA}."
     return True, "OK"
